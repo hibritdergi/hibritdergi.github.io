@@ -1,0 +1,26 @@
+name: HIBRIT privacy update
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/privacy.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.repository == 'hibritdergi/hibritdergi.github.io' && github.actor == 'hibritdergi' && github.event.before == '1265d832e00142c19ac2247af7cfe49b7bba99e8'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Preserve published site and replace history once
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = 1265d832e00142c19ac2247af7cfe49b7bba99e8
+          test "$(git rev-parse HEAD:index.html)" = ba839931e82f402c112af394124b9e80badb2ba1
+          test "$(git diff --name-only HEAD^ HEAD)" = .github/workflows/privacy.yml
+          git config user.name hibritdergi
+          git config user.email 368972552+hibritdergi@users.noreply.github.com
+          root=$(git commit-tree HEAD^{tree} -m 'HİBRİT · Disiplinlerarası Sosyal Bilimler Dergisi')
+          git push --force-with-lease=refs/heads/main:$GITHUB_SHA origin "$root:refs/heads/main"

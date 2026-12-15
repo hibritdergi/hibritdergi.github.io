@@ -1,7 +1,7 @@
 <!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>HİBRİT · Başvuru paneli</title>
 <style>
 *{box-sizing:border-box}body{background:#faf9f4;color:#101d3d;font:16px/1.55 Arial;margin:0}header,main,#msg{width:min(92%,940px);margin:auto}header{display:flex;align-items:center;justify-content:space-between;padding:24px 0;border-bottom:1px solid #abbaba}a{color:#05635e}header a{color:inherit;text-decoration:none;font-size:26px;font-weight:900}h1,h2{font:normal 38px Georgia;letter-spacing:-1px}h2{font-size:25px}form,article{background:white;padding:24px;margin-bottom:18px;border:1px solid #ccd8d4;border-radius:8px;overflow-wrap:anywhere}small,b{color:#00645e}label{display:block;margin-bottom:16px;font-weight:bold}input,select,textarea,button{font:inherit;padding:10px;border-radius:5px;border:1px solid #a1b4b6;width:100%;background:white;color:inherit}button{cursor:pointer;color:white;background:#102043;width:auto;margin:4px;border:none;padding:10px 15px}button:hover{background:#00645e}button:disabled{opacity:.55}textarea{min-height:95px}#msg{color:#99271d;padding-top:15px}.login{max-width:480px;margin:32px auto}summary{cursor:pointer}pre{white-space:pre-wrap;font:inherit}input[type=checkbox]{width:auto}footer{padding:12px 0 50px;color:#466}
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(108px,1fr));gap:6px;margin:20px 0}.stats button{background:white;color:#102043;border:1px solid #b3caca;margin:0;font-size:14px;padding:12px 4px}.stats strong{display:block;font:32px Georgia}.stats [aria-pressed=true]{background:#00645e;color:white}article form{padding:15px;margin-top:16px}textarea{font-weight:400}h3{margin:0}</style>
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(108px,1fr));gap:6px;margin:20px 0}.stats button{background:white;color:#102043;border:1px solid #b3caca;margin:0;font-size:14px;padding:12px 4px}.stats strong{display:block;font:32px Georgia}.stats [aria-pressed=true]{background:#00645e;color:white}article form{padding:15px;margin-top:16px}textarea{font-weight:400}h3{margin:0}.version,.notice{background:#f1f7f5;border-left:4px solid #00645e;padding:14px;margin:12px 0}.notice{background:#fff7ed;border-color:#983631}form[data-revise] button:not([type=button]){background:#00645e}button{max-width:100%;overflow-wrap:anywhere}@media(max-width:550px){article,article form{padding:12px}h1{font-size:29px}}</style>
 <header><a href="https://hibritdergi.github.io/">HİBRİT</a><div><button id="lang">EN</button><button id="logout" hidden></button></div></header><div id="msg" role="status"></div><main id="app">Panel çalışmadıysa dosyayı indirin ve Chrome ya da Edge ile açın. Bu önizlemeye şifre girmeyin.</main>
 <script>
 const base='https://uswgsvehzmizywsjejcw.supabase.co', key='sb_publishable_m2Psy4UxYV2-5sxssg5ikg_UJOnCzJs' // Only project URL and sb_publishable_ key
@@ -38,7 +38,44 @@ let count=0
 document.querySelectorAll('article').forEach((a,i)=>{let r=records[i];a.hidden=!!((status&&r.status!==status)||!('HBR-'+r.id+' '+r.title+' '+r.author_name).toLocaleLowerCase(en?'en':'tr').includes(term));if(!a.hidden)count++})
 $('#match').textContent=count+t(' sonuç',' results')
 }
-async function reloadList(){records=await api('rest/v1/hbr_papers?select=*&order=submitted.desc');if(editor){let notes=await api('rest/v1/hbr_reviews?select=*');for(let r of records)Object.assign(r,notes.find(n=>n.paper_id===r.id)||{})}render()}
+function versionUI(r,i){
+ const n=r.versions.length+2
+ const history=r.versions.slice().reverse().map(v=>`<section class="version"><b>${t('Sürüm','Version')} ${v.version_no}</b> · ${new Date(v.sent_at).toLocaleString(en?'en-GB':'tr-TR')}
+ <div><button data-dl="${i}" data-ver="${v.version_no}" data-field="manuscript">${t('Düzeltilmiş makale','Revised paper')} ↓</button>
+ <button data-dl="${i}" data-ver="${v.version_no}" data-field="response">${t('Hakemlere cevap','Response to reviewers')} ↓</button></div>
+ <details><summary>${t('Bu sürüm için istenen düzeltmeler','Revision request for this version')}</summary><pre>${esc(v.request_note)||'—'}</pre></details></section>`).join('')
+ return `${!editor&&r.feedback?`<section class="notice"><b>${t('Editör notu','Editor feedback')}</b><pre>${esc(r.feedback)}</pre></section>`:''}
+ ${!editor&&r.status===3?`<form data-revise="${i}"><h3>${t('Düzeltme gönder','Submit revision')} · ${t('Sürüm','Version')} ${n}</h3>
+ <p>${t('Her dosya en fazla 5 MB. Önceki dosyalar korunur. Göndermeden önce iki dosyayı da kontrol edin.','5 MB per file. Earlier files are kept. Check both files before sending.')}</p>
+ ${['paper','response'].map((k,j)=>{const existing=r.pending.find(a=>a.startsWith('v'+n+'-'+k+'.'));return `<label>${j?t('Hakemlere cevap','Response to reviewers'):t('Düzeltilmiş makale','Revised paper')} · PDF / DOCX${j?' / TXT':''}${existing?`<br><button type="button" data-dl="${i}" data-pending="${r.pending.indexOf(existing)}">${t('Yüklendi','Uploaded')} · ${esc(existing)} ↓</button>`:`<input required type="file" name="${k}" accept=".pdf,.docx${j?',.txt':''}">`}</label>`}).join('')}
+ <label><input type="checkbox" required> ${t('Dosyaları paylaşmaya yetkiliyim. Gizli bilgileri ve üçüncü kişilere ait kişisel verileri ayıkladım.','I have permission to share these files and removed confidential information and third-party personal data.')}</label>
+ <button>${t('Yeniden incelemeye gönder','Resubmit for review')}</button></form>`:''}
+ <h3>${t('Dosyalar ve sürümler','Files and versions')}</h3>${history}<p><b>${t('Sürüm 1 · İlk başvuru','Version 1 · Original submission')}</b></p>`
+}
+async function getVersions(){
+ const versions=await api('rest/v1/hbr_versions?select=*&order=version_no.asc')
+ for(const r of records){
+ r.versions=versions.filter(v=>v.paper_id===r.id)
+ r.pending=[]
+ if(!editor&&r.status===3)r.pending=(await api('storage/v1/object/list/hibrit','POST',{prefix:r.id+'/',limit:1000})).map(g=>g.name).filter(x=>/^v\d+-(paper|response)\.(pdf|docx|txt)$/.test(x))
+ }
+}
+async function revise(r,data){
+ const ver=r.versions.length+2, payload={pid:r.id,ver,expected_note:r.feedback}
+ const files=[]
+ for(const key of ['paper','response']){
+ const prefix='v'+ver+'-'+key+'.',f=data.get(key)
+ let name=r.pending.find(x=>x.startsWith(prefix))
+ if(!name){const ext=validate(f,key==='paper'?'paper':'record').split('.')[1];name=prefix+ext;files.push([name,f,mime[ext]])}
+ payload[key==='paper'?'paper':'reply']=name
+ }
+ draft=r
+ for(const [name,f,type] of files)await api('storage/v1/object/hibrit/'+r.id+'/'+name,'POST',f,type)
+ await api('rest/v1/rpc/hbr_revise','POST',payload)
+ await reloadList()
+ msg.textContent=t('Düzeltme alındı. Ön incelemeye gönderildi.','Revision received for initial review.')+' · HBR-'+r.id
+}
+async function reloadList(){records=await api('rest/v1/hbr_papers?select=*&order=submitted.desc');await getVersions();if(editor){let notes=await api('rest/v1/hbr_reviews?select=*');for(let r of records)Object.assign(r,notes.find(n=>n.paper_id===r.id)||{})}render()}
 function render(){
 $('#lang').textContent=en?'TR':'EN';document.documentElement.lang=en?'en':'tr';$('#logout').hidden=!token;$('#logout').textContent=t('Çıkış','Sign out')
 if(!base||!key){app.innerHTML='<h1>'+t('Başvuru paneli','Submission portal')+'</h1><p>'+t('Bağlantı kurulmadı. Başvurular henüz açılmadı.','Service not connected. Submissions are closed.')+'</p>';return}
@@ -56,8 +93,8 @@ ${editor?dashboard():`<details><summary>${t('Yeni başvuru','New submission')} +
 <button>${t('Editörlüğe gönder','Submit to editors')}</button></form></details>`}
 <p>${records.length?'':t('Henüz başvuru yok.','No submissions yet.')}</p>
 ${records.map((r,i)=>`<article><small>HBR-${esc(r.id)} · ${new Date(r.submitted).toLocaleDateString(en?'en-GB':'tr-TR')}</small><h2>${esc(r.title)}</h2><b>${stages()[r.status]}</b><p>${esc(r.author_name)} · ${esc(r.contact)}</p><pre>${esc(r.contribution)}</pre>
-${r.status?`<button data-dl="${i}" data-field="manuscript">${t('Makale','Paper')} ↓</button><button data-dl="${i}" data-field="production">${t('Üretim dosyası','Production record')} ↓</button>`:`<p>${t('Yükleme tamamlanmadı. Editör bu kaydı göremez.','Incomplete upload. Editors cannot see this draft.')}</p><button data-retry="${i}">${t('Yüklemeyi tamamla','Complete upload')}</button><div></div>`}
-${editor?`<form data-edit="${i}"><h3>${t('Özel raporlar','Private reports')}</h3><small>${t('Yalnızca editörler görebilir.','Editors only.')}</small><label>${t('İnsan hakem raporu','Human review')}<textarea name="human" maxlength="30000">${esc(r.human_report)}</textarea></label><label>${t('YZ raporu ve model bilgisi','AI review and model')}<textarea name="ai" maxlength="30000">${esc(r.ai_report)}</textarea></label><hr><p>${t('Durum ve aşağıdaki not yazara görünür. Arşive alma işlemi siteye dosya yüklemez.','The author sees the decision and feedback below. Archiving does not upload files to the website.')}</p><label>${t('Durum','Status')}<select name="status">${stages().slice(1).map((s,n)=>'<option value="'+(n+1)+'" '+(n+1===r.status?'selected':'')+'>'+s+'</option>').join('')}</select></label><label>${t('Yazara açık değerlendirme notu','Feedback visible to author')}<textarea maxlength="4000" name="feedback">${esc(r.feedback)}</textarea></label><button>${t('Kaydet','Save')}</button></form>`:`<pre>${esc(r.feedback)}</pre>`}</article>`).join('')}
+${r.status?`${versionUI(r,i)}<button data-dl="${i}" data-field="manuscript">${t('Makale','Paper')} ↓</button><button data-dl="${i}" data-field="production">${t('Üretim dosyası','Production record')} ↓</button>`:`<p>${t('Yükleme tamamlanmadı. Editör bu kaydı göremez.','Incomplete upload. Editors cannot see this draft.')}</p><button data-retry="${i}">${t('Yüklemeyi tamamla','Complete upload')}</button><div></div>`}
+${editor?`<form data-edit="${i}"><h3>${t('Özel raporlar','Private reports')}</h3><small>${t('Yalnızca editörler görebilir.','Editors only.')}</small><label>${t('İnsan hakem raporu','Human review')}<textarea name="human" maxlength="30000">${esc(r.human_report)}</textarea></label><label>${t('YZ raporu ve model bilgisi','AI review and model')}<textarea name="ai" maxlength="30000">${esc(r.ai_report)}</textarea></label><hr><p>${t('Durum ve aşağıdaki not yazara görünür. Arşive alma işlemi siteye dosya yüklemez.','The author sees the decision and feedback below. Archiving does not upload files to the website.')}</p><label>${t('Durum','Status')}<select name="status">${stages().slice(1).map((s,n)=>'<option value="'+(n+1)+'" '+(n+1===r.status?'selected':'')+'>'+s+'</option>').join('')}</select></label><label>${t('Yazara açık değerlendirme notu','Feedback visible to author')}<textarea maxlength="4000" name="feedback">${esc(r.feedback)}</textarea></label><button>${t('Kaydet','Save')}</button></form>`:''}</article>`).join('')}
 <footer>${t('Oturum yalnızca bu sekmede tutulur. Sayfayı yenilemek oturumu kapatır.','Your session is kept in this tab only. Reloading signs you out.')}</footer>`
 }
 const mime={pdf:'application/pdf',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',txt:'text/plain'}
@@ -77,7 +114,7 @@ async function finish(r,files){
 }
 let busy=false
 async function act(fn){if(busy)return;busy=true;msg.textContent='…'
-try{await fn();if(msg.textContent==='…')msg.textContent=''}catch(err){msg.textContent=err.message;if(draft&&token)await reloadList().catch(()=>{});if(!token)render()}
+try{await fn();if(msg.textContent==='…')msg.textContent=''}catch(err){msg.textContent=err.message+(draft?.status===3?t(' Yüklenenler korunur. Eksik dosyayı seçip yeniden gönderin.',' Uploaded files are kept. Select missing files and retry.'):'');if(draft&&token)await reloadList().catch(()=>{});if(!token)render()}
 finally{draft=null;busy=false;window.scrollTo(0,0)}}
 document.onsubmit=e=>{e.preventDefault();const f=e.target,v=new FormData(f)
 act(async()=>{
@@ -88,9 +125,10 @@ act(async()=>{
  }else if(f.id==='new'){
  let payload={author_name:v.get('author_name'),title:v.get('title'),contribution:v.get('contribution'),manuscript:validate(v.get('paper'),'paper'),production:validate(v.get('record'),'record')}
  draft=(await api('rest/v1/hbr_papers','POST',payload))[0];await finish(draft,v)
+ }else if(f.dataset.revise!==undefined){await revise(records[+f.dataset.revise],v)
  }else if(f.dataset.resume){await finish(records[+f.dataset.resume-1],v)}
  else if(editor){
- let r=records[f.dataset.edit];await api('rest/v1/rpc/hbr_save','POST',{pid:r.id,decision:+v.get('status'),note:v.get('feedback'),human_note:v.get('human'),ai_note:v.get('ai')});await reloadList();msg.textContent=t('Kaydedildi','Saved')
+ let r=records[f.dataset.edit];await api('rest/v1/rpc/hbr_save_version','POST',{pid:r.id,ver:r.versions.length+1,prior:r.status,decision:+v.get('status'),note:v.get('feedback'),human_note:v.get('human'),ai_note:v.get('ai')});await reloadList();msg.textContent=t('Kaydedildi','Saved')
  }
 })}
 document.oninput=e=>{if(e.target.id==='filter')filterList()}
@@ -103,7 +141,7 @@ act(async()=>{
  if(b.id==='refresh')await reloadList()
  if(b.id==='logout'){try{await api('auth/v1/logout?scope=local','POST',{})}finally{reset()}}
  if(b.dataset.dl!==undefined){
- const r=records[b.dataset.dl],name=r[b.dataset.field],file=await api('storage/v1/object/authenticated/hibrit/'+r.id+'/'+name)
+ const r=records[b.dataset.dl],name=b.dataset.pending!==undefined?r.pending[+b.dataset.pending]:(b.dataset.ver?r.versions.find(v=>v.version_no===+b.dataset.ver):r)[b.dataset.field],file=await api('storage/v1/object/authenticated/hibrit/'+r.id+'/'+name)
  let a=document.createElement('a');a.href=URL.createObjectURL(file);a.download='HBR-'+r.id+'-'+name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),20000)
  }
  if(b.dataset.retry!==undefined){
